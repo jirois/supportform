@@ -468,7 +468,9 @@
     <div class="hero">
       <div class="dotfield"></div>
       <div class="hero-inner">
-        <div class="eyebrow">Operation 93 Million · Support Group</div>
+        <div class="eyebrow">
+          Operation Apathy to Action (A2A) · Support Group
+        </div>
         <h1>Find your ward's team.<br />Skip the noise.</h1>
         <p>
           Four quick questions. We route you straight to your Local Government
@@ -510,7 +512,7 @@
 
           <label for="phone">WhatsApp number</label>
           <div class="hint">
-            This is how your Ward Champion reaches you — use the number on
+            This is how your Ward Champion reaches you, use the number on
             WhatsApp.
           </div>
           <input
@@ -523,6 +525,19 @@
             required
           />
           <div class="error-text">Enter a valid Nigerian phone number.</div>
+
+          <!-- State of Residence -->
+          <label for="residence">State of residence</label>
+          <div class="hint">This is the state you currently live in.</div>
+          <input
+            type="text"
+            id="residence"
+            name="residence"
+            placeholder="e.g. Adamawa"
+            autocomplete="state of residence"
+            required
+          />
+          <div class="error-text">Enter the state you currently reside.</div>
         </div>
 
         <div class="card">
@@ -602,6 +617,47 @@
           </div>
         </div>
 
+        <!-- new voters -->
+        <div class="card">
+          <div class="section-label">
+            <div class="section-num">4</div>
+            <div class="section-title">Have you voted before?</div>
+          </div>
+          <div class="hint">
+            This is the most important question on this form — it's how we tell
+            whether we're reaching new voters or just re-mobilising people who
+            already vote.
+          </div>
+          <div class="radio-grid" id="historyGroup">
+            <label class="radio-opt"
+              ><input
+                type="radio"
+                name="history"
+                value="FirstTime"
+                required
+              /><span
+                ><b>I've never voted before</b
+                ><small>This would be my first election</small></span
+              ></label
+            >
+            <label class="radio-opt"
+              ><input type="radio" name="history" value="Lapsed" /><span
+                ><b>I vote sometimes, but missed the last one</b
+                ><small>Skipped the 2023 election</small></span
+              ></label
+            >
+            <label class="radio-opt"
+              ><input type="radio" name="history" value="Regular" /><span
+                ><b>I vote in most elections</b
+                ><small>Including 2023</small></span
+              ></label
+            >
+          </div>
+          <div class="error-text" id="historyError" style="display: none">
+            Choose the option closest to your voting history.
+          </div>
+        </div>
+
         <button type="submit" class="submit" id="submitBtn">
           Find my ward team →
         </button>
@@ -635,7 +691,7 @@
             <a
               class="btn"
               id="tier1Link"
-              href="#"
+              href="https://t.me/+UKoV87rTSIk3MWQ0"
               target="_blank"
               rel="noopener"
               >Join</a
@@ -663,7 +719,7 @@
     <iframe name="hidden-frame" id="hidden-frame"></iframe>
 
     <footer>
-      Operation 93 Million Support Group · Your entry point is entirely digital,
+      Operation Apathy to Action (A2A) · Your entry point is entirely digital,
       by design — no group invites without this form.
     </footer>
 
@@ -11401,7 +11457,7 @@
    5. Validation + progress
    ====================================================================== */
       const form = document.getElementById("intakeForm");
-      const fields = ["fullName", "phone", "state", "lga"];
+      const fields = ["fullName", "phone", "residence", "state", "lga"];
 
       function updateProgress() {
         let done = 0;
@@ -11410,7 +11466,8 @@
         });
         if (getWardValue()) done++;
         if (document.querySelector("input[name=pvc]:checked")) done++;
-        const pct = Math.round((done / (fields.length + 2)) * 100);
+        if (document.querySelector("input[name=history]:checked")) done++;
+        const pct = Math.round((done / (fields.length + 3)) * 100);
         document.getElementById("progressFill").style.width = pct + "%";
         document.getElementById("progressLabel").textContent =
           done + " of " + (fields.length + 2) + " answered";
@@ -11428,6 +11485,17 @@
             .forEach((o) => o.classList.remove("checked"));
           r.closest(".radio-opt").classList.add("checked");
           document.getElementById("pvcError").style.display = "none";
+          updateProgress();
+        });
+      });
+
+      document.querySelectorAll("#historyGroup input").forEach((r) => {
+        r.addEventListener("change", () => {
+          document
+            .querySelectorAll("#historyGroup .radio-opt")
+            .forEach((o) => o.classList.remove("checked"));
+          r.closest(".radio-opt").classList.add("checked");
+          document.getElementById("historyError").style.display = "none";
           updateProgress();
         });
       });
@@ -11473,6 +11541,10 @@
         setFieldError("phone", !phoneOk);
         if (!phoneOk) valid = false;
 
+        const residentVal = document.getElementById("residence").value.trim();
+        setFieldError("residence", nameVal.length < 2);
+        if (nameVal.length < 2) valid = false;
+
         const stateVal = stateSelect.value;
         setFieldError("state", !stateVal);
         if (!stateVal) valid = false;
@@ -11497,6 +11569,14 @@
           : "block";
         if (!pvcVal) valid = false;
 
+        const historyVal = document.querySelector(
+          "input[name=history]:checked",
+        );
+        document.getElementById("historyError").style.display = historyVal
+          ? "none"
+          : "block";
+        if (!historyVal) valid = false;
+
         if (!valid) return;
 
         const submitBtn = document.getElementById("submitBtn");
@@ -11508,10 +11588,12 @@
         const payload = {
           fullName: nameVal,
           phone: phoneVal,
+          residence: residentVal,
           state: stateVal,
           lga: lgaVal,
           ward: wardVal2,
           pvc: pvcVal2,
+          votingHistory: historyVal,
           submittedAt: new Date().toISOString(),
         };
 
